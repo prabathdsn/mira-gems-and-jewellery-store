@@ -168,3 +168,118 @@ export async function getFeaturedProducts(limit = 4): Promise<JewelleryItem[]> {
     return JEWELLERY_PRODUCTS.slice(0, limit);
   }
 }
+
+export async function createProduct(item: JewelleryItem): Promise<JewelleryItem> {
+  const sql = getDb();
+  if (!sql) {
+    throw new Error('Database is not configured. Please check DATABASE_URL.');
+  }
+
+  const specsJson = JSON.stringify(item.specs || {});
+  const imagesJson = JSON.stringify(item.images || []);
+
+  const rows = (await sql`
+    INSERT INTO products (
+      id, name, tagline, category, gemstone_type, metal,
+      price, original_price, is_featured, is_new_arrival, is_one_of_a_kind,
+      description, full_story, specs, images, in_stock, rating, reviews_count
+    ) VALUES (
+      ${item.id},
+      ${item.name},
+      ${item.tagline},
+      ${item.category},
+      ${item.gemstoneType},
+      ${item.metal},
+      ${item.price},
+      ${item.originalPrice || null},
+      ${Boolean(item.isFeatured)},
+      ${Boolean(item.isNewArrival)},
+      ${Boolean(item.isOneOfAKind)},
+      ${item.description},
+      ${item.fullStory},
+      ${specsJson},
+      ${imagesJson},
+      ${item.inStock !== false},
+      ${item.rating || 5.0},
+      ${item.reviewsCount || 0}
+    )
+    RETURNING 
+      id, name, tagline, category, gemstone_type, metal,
+      price, original_price, is_featured, is_new_arrival, is_one_of_a_kind,
+      description, full_story, specs, images, in_stock, rating, reviews_count;
+  `) as DbProductRow[];
+
+  if (!rows || rows.length === 0) {
+    throw new Error('Failed to insert product into database.');
+  }
+
+  return mapRowToJewelleryItem(rows[0]);
+}
+
+export async function updateProduct(id: string, updates: Partial<JewelleryItem>): Promise<JewelleryItem> {
+  const sql = getDb();
+  if (!sql) {
+    throw new Error('Database is not configured. Please check DATABASE_URL.');
+  }
+
+  // First fetch the existing product to merge updates
+  const existing = await getProductById(id);
+  if (!existing) {
+    throw new Error(`Product with ID "${id}" was not found.`);
+  }
+
+  const merged: JewelleryItem = {
+    ...existing,
+    ...updates,
+    specs: { ...existing.specs, ...(updates.specs || {}) },
+    images: updates.images || existing.images,
+  };
+
+  const specsJson = JSON.stringify(merged.specs);
+  const imagesJson = JSON.stringify(merged.images);
+
+  const rows = (await sql`
+    UPDATE products SET
+      name = ${merged.name},
+      tagline = ${merged.tagline},
+      category = ${merged.category},
+      gemstone_type = ${merged.gemstoneType},
+      metal = ${merged.metal},
+      price = ${merged.price},
+      original_price = ${merged.originalPrice || null},
+      is_featured = ${Boolean(merged.isFeatured)},
+      is_new_arrival = ${Boolean(merged.isNewArrival)},
+      is_one_of_a_kind = ${Boolean(merged.isOneOfAKind)},
+      description = ${merged.description},
+      full_story = ${merged.fullStory},
+      specs = ${specsJson},
+      images = ${imagesJson},
+      in_stock = ${merged.inStock !== false},
+      rating = ${merged.rating || 5.0},
+      reviews_count = ${merged.reviewsCount || 0}
+    WHERE id = ${id}
+    RETURNING 
+      id, name, tagline, category, gemstone_type, metal,
+      price, original_price, is_featured, is_new_arrival, is_one_of_a_kind,
+      description, full_story, specs, images, in_stock, rating, reviews_count;
+  `) as DbProductRow[];
+
+  if (!rows || rows.length === 0) {
+    throw new Error(`Failed to update product "${id}".`);
+  }
+
+  return mapRowToJewelleryItem(rows[0]);
+}
+
+export async function deleteProduct(id: string): Promise<boolean> {
+  const sql = getDb();
+  if (!sql) {
+    throw new Error('Database is not configured. Please check DATABASE_URL.');
+  }
+
+  await sql`
+    DELETE FROM products WHERE id = ${id};
+  `;
+
+  return true;
+}

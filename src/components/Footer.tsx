@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import { 
   Diamond, 
   Mail, 
@@ -15,6 +16,10 @@ import {
 } from 'lucide-react';
 
 export default function Footer() {
+  const pathname = usePathname();
+  if (pathname?.startsWith('/admin')) {
+    return null;
+  }
 
   return (
     <footer className="bg-[#faf8f5] border-t border-stone-200 text-stone-600 pt-16 pb-12 transition-colors">

@@ -19,6 +19,10 @@ import { useWishlist } from '../context/WishlistContext';
 export default function Header() {
   const pathname = usePathname();
   const router = useRouter();
+
+  if (pathname?.startsWith('/admin')) {
+    return null;
+  }
   const { currency, setCurrency } = useCurrency();
   const { wishlistCount } = useWishlist();
 
