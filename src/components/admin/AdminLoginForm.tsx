@@ -140,10 +140,6 @@ export default function AdminLoginForm() {
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Default Credentials:</span>
             </div>
-            <p>
-              Username: <code className="text-stone-200 bg-stone-900 px-1.5 py-0.5 rounded">admin</code> | 
-              Password: <code className="text-stone-200 bg-stone-900 px-1.5 py-0.5 rounded">mira_admin_2026</code>
-            </p>
           </div>
         </div>
 
